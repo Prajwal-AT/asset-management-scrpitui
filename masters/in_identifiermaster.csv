@@ -1,0 +1,4 @@
+"identifierid","identifiername","defaultorder","isdefault","standardfieldid"
+1,"Tag Number",1,True,1
+2,"Serial Number",2,True,7
+3,"Asset No|Sub No|Component No",3,True,2

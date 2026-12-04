@@ -1,0 +1,37 @@
+:host {
+  display: flex;
+  flex-direction: column;
+  gap: 3px;
+  min-width: 0;
+}
+
+.ref {
+  display: flex;
+  gap: 4px;
+}
+
+.ref select {
+  flex: 1;
+  min-width: 0;
+}
+
+.ref .existing {
+  width: 80px;
+  flex: none;
+}
+
+.presets {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 4px;
+}
+
+.hint {
+  font-size: 11px;
+  color: var(--c-muted);
+  padding: 0 4px;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  max-width: 220px;
+}

@@ -1,0 +1,33 @@
+:host {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  min-height: 0;
+  height: 100%;
+}
+
+.bar {
+  flex: none;
+}
+
+.sql-block {
+  flex: 1;
+  min-height: 200px;
+}
+
+.status {
+  font-size: 12px;
+  font-weight: 600;
+  padding: 2px 10px;
+  border-radius: 999px;
+}
+
+.status.bad {
+  background: var(--c-danger-bg);
+  color: var(--c-danger);
+}
+
+.status.good {
+  background: var(--c-ok-bg);
+  color: var(--c-ok);
+}

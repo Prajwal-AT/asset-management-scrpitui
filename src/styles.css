@@ -1,1 +1,353 @@
-/* You can add global styles to this file, and also import other style files */
+:root {
+  --c-header-from: #1e1b4b;
+  --c-header-to: #1d4ed8;
+  --c-bg: #f1f4f9;
+  --c-panel: #ffffff;
+  --c-panel-soft: #f8fafc;
+  --c-border: #e2e8f0;
+  --c-border-strong: #cbd5e1;
+  --c-text: #0f172a;
+  --c-muted: #64748b;
+  --c-primary: #4f46e5;
+  --c-primary-dark: #4338ca;
+  --c-primary-soft: #eef2ff;
+  --c-accent: #0ea5e9;
+  --c-danger: #dc2626;
+  --c-danger-bg: #fef2f2;
+  --c-warn-bg: #fffbeb;
+  --c-warn: #92400e;
+  --c-ok: #15803d;
+  --c-ok-bg: #f0fdf4;
+  --c-code-bg: #0b1120;
+  --c-code-text: #e2e8f0;
+  --radius: 10px;
+  --radius-sm: 6px;
+  --shadow-sm: 0 1px 2px rgb(15 23 42 / 6%);
+  --shadow: 0 1px 3px rgb(15 23 42 / 8%), 0 4px 14px rgb(15 23 42 / 5%);
+  --ring: 0 0 0 3px rgb(79 70 229 / 18%);
+  font-family: 'Segoe UI Variable', 'Segoe UI', Inter, system-ui, -apple-system, sans-serif;
+  font-size: 14px;
+  color: var(--c-text);
+  background: var(--c-bg);
+}
+
+* {
+  box-sizing: border-box;
+}
+
+body {
+  margin: 0;
+}
+
+::selection {
+  background: rgb(79 70 229 / 20%);
+}
+
+code {
+  font-family: 'Cascadia Code', Consolas, monospace;
+  font-size: 12px;
+  background: var(--c-primary-soft);
+  color: var(--c-primary-dark);
+  padding: 1px 5px;
+  border-radius: 4px;
+}
+
+button {
+  font: inherit;
+  font-weight: 500;
+  cursor: pointer;
+  border: 1px solid var(--c-border-strong);
+  background: #fff;
+  color: var(--c-text);
+  padding: 7px 14px;
+  border-radius: 8px;
+  box-shadow: var(--shadow-sm);
+  transition:
+    background 0.15s,
+    border-color 0.15s,
+    color 0.15s,
+    box-shadow 0.15s,
+    transform 0.05s;
+}
+
+button:hover:not(:disabled) {
+  border-color: var(--c-primary);
+  color: var(--c-primary);
+  background: var(--c-primary-soft);
+}
+
+button:active:not(:disabled) {
+  transform: translateY(1px);
+}
+
+button:focus-visible {
+  outline: none;
+  box-shadow: var(--ring);
+}
+
+button:disabled {
+  opacity: 0.45;
+  cursor: default;
+}
+
+button.primary {
+  background: linear-gradient(135deg, var(--c-primary), #6366f1);
+  border-color: var(--c-primary);
+  color: #fff;
+}
+
+button.primary:hover:not(:disabled) {
+  background: linear-gradient(135deg, var(--c-primary-dark), var(--c-primary));
+  color: #fff;
+  box-shadow: 0 4px 12px rgb(79 70 229 / 30%);
+}
+
+button.danger {
+  color: var(--c-danger);
+}
+
+button.danger:hover:not(:disabled) {
+  border-color: var(--c-danger);
+  color: var(--c-danger);
+  background: var(--c-danger-bg);
+}
+
+button.small {
+  padding: 3px 10px;
+  font-size: 12px;
+  border-radius: 6px;
+}
+
+input,
+select,
+textarea {
+  font: inherit;
+  width: 100%;
+  padding: 7px 9px;
+  border: 1px solid var(--c-border-strong);
+  border-radius: var(--radius-sm);
+  background: #fff;
+  color: var(--c-text);
+  transition:
+    border-color 0.15s,
+    box-shadow 0.15s;
+}
+
+input[type='checkbox'] {
+  width: auto;
+  accent-color: var(--c-primary);
+}
+
+textarea {
+  font-family: 'Cascadia Code', Consolas, monospace;
+  font-size: 12px;
+  resize: vertical;
+}
+
+input:hover,
+select:hover,
+textarea:hover {
+  border-color: #94a3b8;
+}
+
+input:focus,
+select:focus,
+textarea:focus {
+  outline: none;
+  border-color: var(--c-primary);
+  box-shadow: var(--ring);
+}
+
+.invalid {
+  border-color: var(--c-danger) !important;
+  background: var(--c-danger-bg);
+}
+
+.panel {
+  background: var(--c-panel);
+  border: 1px solid var(--c-border);
+  border-radius: var(--radius);
+  padding: 18px;
+  box-shadow: var(--shadow);
+}
+
+.muted {
+  color: var(--c-muted);
+  font-size: 12px;
+}
+
+.error-text {
+  color: var(--c-danger);
+  font-size: 12px;
+}
+
+.banner {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px;
+  padding: 10px 14px;
+  border-radius: var(--radius-sm);
+  font-size: 13px;
+  border: 1px solid transparent;
+  border-left-width: 4px;
+}
+
+.banner.warn {
+  background: var(--c-warn-bg);
+  color: var(--c-warn);
+  border-color: #fcd34d;
+}
+
+.banner.error {
+  background: var(--c-danger-bg);
+  color: var(--c-danger);
+  border-color: #fca5a5;
+}
+
+.banner.ok {
+  background: var(--c-ok-bg);
+  color: var(--c-ok);
+  border-color: #86efac;
+}
+
+.toolbar {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px;
+}
+
+.spacer {
+  flex: 1;
+}
+
+.chip {
+  display: inline-flex;
+  align-items: center;
+  font-size: 11px;
+  font-weight: 600;
+  padding: 1px 8px;
+  border-radius: 999px;
+  background: #f1f5f9;
+  color: var(--c-muted);
+  white-space: nowrap;
+}
+
+/* Field layout shared by the context step and card-style table forms */
+.field-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(230px, 1fr));
+  gap: 14px 18px;
+}
+
+.field {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  min-width: 0;
+}
+
+.field.wide {
+  grid-column: 1 / -1;
+}
+
+.field label {
+  font-size: 12px;
+  font-weight: 600;
+  color: #334155;
+}
+
+.field label .req {
+  color: var(--c-danger);
+}
+
+.field label .type {
+  font-weight: 500;
+  font-size: 10px;
+  color: var(--c-muted);
+  background: #f1f5f9;
+  padding: 0 6px;
+  border-radius: 999px;
+  margin-left: 4px;
+}
+
+.sql-block {
+  margin: 0;
+  padding: 14px 16px;
+  background: var(--c-code-bg);
+  color: var(--c-code-text);
+  font-family: 'Cascadia Code', Consolas, monospace;
+  font-size: 12px;
+  line-height: 1.6;
+  border-radius: var(--radius);
+  border: 1px solid #1e293b;
+  overflow: auto;
+  white-space: pre;
+}
+
+table.data-grid {
+  border-collapse: separate;
+  border-spacing: 0;
+  width: 100%;
+  background: #fff;
+}
+
+table.data-grid th,
+table.data-grid td {
+  border-bottom: 1px solid var(--c-border);
+  border-right: 1px solid var(--c-border);
+  padding: 3px;
+  vertical-align: top;
+}
+
+table.data-grid th {
+  background: var(--c-panel-soft);
+  color: #334155;
+  font-size: 12px;
+  font-weight: 600;
+  text-align: left;
+  padding: 8px;
+  white-space: nowrap;
+}
+
+table.data-grid tbody tr:hover td {
+  background: #fafbff;
+}
+
+table.data-grid td input,
+table.data-grid td select {
+  border-color: transparent;
+  box-shadow: none;
+  background: transparent;
+  min-width: 90px;
+}
+
+table.data-grid td input:hover,
+table.data-grid td select:hover {
+  border-color: var(--c-border-strong);
+  background: #fff;
+}
+
+table.data-grid td input:focus,
+table.data-grid td select:focus {
+  background: #fff;
+  border-color: var(--c-primary);
+  box-shadow: var(--ring);
+}
+
+::-webkit-scrollbar {
+  width: 10px;
+  height: 10px;
+}
+
+::-webkit-scrollbar-thumb {
+  background: #cbd5e1;
+  border-radius: 999px;
+  border: 2px solid transparent;
+  background-clip: content-box;
+}
+
+::-webkit-scrollbar-thumb:hover {
+  background-color: #94a3b8;
+}

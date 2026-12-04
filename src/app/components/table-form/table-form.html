@@ -1,0 +1,195 @@
+@let d = def();
+<div class="head">
+  <div>
+    <h2>{{ d.title }} @if (d.optional) {<span class="tag">optional</span>}</h2>
+    <p class="muted">{{ d.description }}</p>
+    <p class="muted">
+      Table <code>{{ d.table }}</code>.
+      @if (autoColumns().length) {
+        Filled in automatically: <code>{{ autoColumns().join(', ') }}</code>.
+      }
+    </p>
+  </div>
+</div>
+
+<div class="toolbar">
+  @if (!d.single) {
+    <button type="button" class="primary" (click)="addRow()">+ Add row</button>
+  }
+  @if (d.bulkLookup) {
+    <button type="button" (click)="toggleBulk()">{{ d.bulkLookup.label }}...</button>
+  }
+  @if (d.bulkFromRef) {
+    <button type="button" (click)="addFromRef()">{{ d.bulkFromRef.label }}</button>
+  }
+  @if (d.layout === 'grid') {
+    <button type="button" (click)="togglePaste()">Paste rows...</button>
+  }
+  @if (d.fileUpload) {
+    <label class="file-btn primary-outline" title="Upload a .csv / .tsv file; the first line must be column names">
+      Upload file...
+      <input type="file" accept=".csv,.tsv,.txt,text/csv,text/plain" (change)="uploadFile($event)" />
+    </label>
+    <button type="button" (click)="downloadTemplate()" title="Download a CSV with the column names">CSV template</button>
+  }
+  <span class="spacer"></span>
+  <span class="muted">{{ rows().length }} row(s)</span>
+  @if (!d.single && rows().length) {
+    <button type="button" class="danger" (click)="clearAll()">Clear all</button>
+  }
+</div>
+
+@if (message(); as m) {
+  <div class="banner" [class.ok]="m.kind === 'ok'" [class.error]="m.kind === 'error'">
+    {{ m.text }} <button type="button" class="small" (click)="message.set(null)">Dismiss</button>
+  </div>
+}
+
+@if (bulkOpen() && bulkColumn(); as col) {
+  <div class="panel helper">
+    <div class="toolbar">
+      <input class="filter" placeholder="Filter by id, name or tcode" [value]="bulkFilter()" (input)="bulkFilter.set($any($event.target).value)" />
+      @if (bulkHasType() && appIntegrationType()) {
+        <label class="check-inline">
+          <input type="checkbox" [checked]="bulkTypeOnly()" (change)="bulkTypeOnly.set($any($event.target).checked)" />
+          Only {{ integrationTypeLabel(appIntegrationType()) || 'type ' + appIntegrationType() }}
+        </label>
+      }
+      <span class="muted">{{ bulkItems().length }} shown, {{ bulkSelected().size }} selected</span>
+      <span class="spacer"></span>
+      <button type="button" class="primary" [disabled]="!bulkSelected().size" (click)="addBulkSelection()">Add selected</button>
+      <button type="button" (click)="toggleBulk()">Cancel</button>
+    </div>
+    <div class="bulk-list">
+      @for (item of bulkItems(); track item.id) {
+        <label class="bulk-item" [class.selected]="bulkSelected().has(bulkValue(item))">
+          <input type="checkbox" [checked]="bulkSelected().has(bulkValue(item))" (change)="toggleBulkItem(item)" />
+          <code>{{ item.id }}</code> <span class="bulk-label">{{ item.label }}</span>
+          @if (item['tcode']) {<span class="chip">{{ item['tcode'] }}</span>}
+          @if (item['transactionmode']) {<span class="chip mode">{{ item['transactionmode'] }}</span>}
+          @if (item['integrationtypeid'] != null) {<span class="chip type">{{ integrationTypeLabel(item['integrationtypeid']) }}</span>}
+        </label>
+      } @empty {
+        <p class="muted">No items match the filter.</p>
+      }
+    </div>
+    <p class="muted">Link columns (company, endpoint, ...) are copied from the last existing row.</p>
+  </div>
+}
+
+@if (pasteOpen()) {
+  <div class="panel helper">
+    <p class="muted">
+      Copy rows from Excel (tab separated) or CSV. The first line must be column names, e.g.
+      <code>{{ pasteExample() }}</code>.
+      Link columns accept <code>#n</code> (n-th row of that step), a row label / code, or an existing DB id.
+      Link columns not in the header are copied from the last existing row.
+    </p>
+    <textarea rows="8" [value]="pasteText()" (input)="pasteText.set($any($event.target).value)" spellcheck="false"></textarea>
+    <div class="toolbar">
+      <button type="button" class="primary" [disabled]="!pasteText().trim()" (click)="importPaste()">Import rows</button>
+      <button type="button" (click)="togglePaste()">Cancel</button>
+    </div>
+  </div>
+}
+
+@for (issue of tableIssues(); track issue.message) {
+  <div class="banner error">{{ issue.message }}</div>
+}
+
+@if (d.layout === 'cards') {
+  @for (row of visibleRows(); track row.id; let i = $index) {
+    <fieldset class="panel card" [class.has-errors]="rowIssueCounts().get(row.id)">
+      <legend>
+        {{ d.single ? d.title : rowTitle(row, i) }}
+        @if (rowIssueCounts().get(row.id); as n) {<span class="err-count">{{ n }} issue(s)</span>}
+      </legend>
+      @if (!d.single) {
+        <div class="card-actions">
+          <button type="button" class="small" (click)="move(row, -1)" [disabled]="i === 0" title="Move up">Up</button>
+          <button type="button" class="small" (click)="move(row, 1)" [disabled]="i === rows().length - 1" title="Move down">Down</button>
+          <button type="button" class="small" (click)="duplicate(row)">Duplicate</button>
+          <button type="button" class="small danger" (click)="remove(row)">Remove</button>
+        </div>
+      }
+      <div class="field-grid">
+        @for (col of columns(); track col.name) {
+          <div class="field" [class.wide]="col.wide || col.type === 'json' || col.type === 'text'">
+            <label [title]="typeLabel(col)">
+              {{ label(col) }} @if (isRequired(col)) {<span class="req">*</span>}
+              <span class="type">{{ col.ref ? 'link' : typeLabel(col) }}</span>
+            </label>
+            <app-cell-editor [def]="d" [col]="col" [row]="row" />
+          </div>
+        }
+      </div>
+    </fieldset>
+  } @empty {
+    <p class="muted empty">No rows yet.</p>
+  }
+} @else {
+  @if (rows().length) {
+    <div class="grid-wrap">
+      <table class="data-grid">
+        <thead>
+          <tr>
+            <th>#</th>
+            @for (col of columns(); track col.name) {
+              <th [title]="col.help ?? typeLabel(col)">
+                {{ label(col) }} @if (isRequired(col)) {<span class="req">*</span>}
+              </th>
+            }
+            @if (!d.single) {<th></th>}
+          </tr>
+        </thead>
+        <tbody>
+          @for (row of visibleRows(); track row.id; let i = $index) {
+            <tr [class.has-errors]="rowIssueCounts().get(row.id)">
+              <td class="num">{{ pageOffset() + i + 1 }}</td>
+              @for (col of columns(); track col.name) {
+                <td><app-cell-editor [def]="d" [col]="col" [row]="row" [compact]="true" /></td>
+              }
+              @if (!d.single) {
+                <td class="actions">
+                  <button type="button" class="small" (click)="duplicate(row)" title="Duplicate row">Copy</button>
+                  <button type="button" class="small danger" (click)="remove(row)" title="Remove row">X</button>
+                </td>
+              }
+            </tr>
+          }
+        </tbody>
+      </table>
+    </div>
+    @if (pageCount() > 1) {
+      <div class="toolbar pager">
+        <button type="button" class="small" [disabled]="page() === 0" (click)="setPage(page() - 1)">Prev</button>
+        <span class="muted">Page {{ page() + 1 }} of {{ pageCount() }}</span>
+        <button type="button" class="small" [disabled]="page() >= pageCount() - 1" (click)="setPage(page() + 1)">Next</button>
+      </div>
+    }
+  } @else {
+    <p class="muted empty">No rows yet.</p>
+  }
+}
+
+@if (firstIssues().length) {
+  <div class="panel issues">
+    <strong>Problems in this step ({{ issues().length }})</strong>
+    <ul>
+      @for (issue of firstIssues(); track $index) {
+        <li><span class="muted">{{ issueColumnLabel(issue) }}:</span> {{ issue.message }}</li>
+      }
+    </ul>
+    @if (issues().length > firstIssues().length) {
+      <span class="muted">...and {{ issues().length - firstIssues().length }} more</span>
+    }
+  </div>
+}
+
+@for (list of datalists(); track list.id) {
+  <datalist [id]="list.id">
+    @for (opt of list.options; track $index) {
+      <option [value]="opt.value">{{ opt.label }}</option>
+    }
+  </datalist>
+}

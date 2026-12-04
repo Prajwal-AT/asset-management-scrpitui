@@ -1,0 +1,93 @@
+@switch (kind()) {
+  @case ('ref') {
+    <div class="ref">
+      <select
+        [class.invalid]="!!error()"
+        [title]="error() ?? ('Links to ' + refTargetTitle())"
+        (change)="onRefSelect($any($event.target).value)"
+      >
+        <option value="" [selected]="refSelectValue() === ''">{{ col().notNull ? '-- select --' : '(none)' }}</option>
+        @for (opt of refOptions(); track opt.value) {
+          <option [value]="opt.value" [selected]="opt.value === refSelectValue()">{{ opt.label }}</option>
+        }
+        <option [value]="EXISTING_ID" [selected]="refSelectValue() === EXISTING_ID">Existing DB id...</option>
+      </select>
+      @if (refSelectValue() === EXISTING_ID) {
+        <input
+          class="existing"
+          inputmode="numeric"
+          placeholder="id"
+          [class.invalid]="!!error()"
+          [value]="value()"
+          (input)="set($any($event.target).value)"
+        />
+      }
+    </div>
+  }
+  @case ('select') {
+    <select
+      [class.invalid]="!!error()"
+      [title]="error() ?? ''"
+      (change)="set($any($event.target).value)"
+    >
+      <option value="" [selected]="value() === ''">{{ col().notNull && !col().hasDefault ? '-- select --' : '(default / none)' }}</option>
+      @for (opt of col().options; track opt.value) {
+        <option [value]="opt.value" [selected]="opt.value === value()">{{ opt.label }}</option>
+      }
+    </select>
+  }
+  @case ('lookup-select') {
+    <select
+      [class.invalid]="!!error()"
+      [title]="error() ?? ''"
+      (change)="set($any($event.target).value)"
+    >
+      <option value="" [selected]="value() === ''">{{ col().notNull ? '-- select --' : '(none)' }}</option>
+      @for (opt of lookupOptions(); track opt.value) {
+        <option [value]="opt.value" [selected]="opt.value === value().trim()">{{ opt.label }}</option>
+      }
+    </select>
+  }
+  @case ('textarea') {
+    <textarea
+      [rows]="textareaRows()"
+      [class.invalid]="!!error()"
+      [title]="error() ?? ''"
+      [value]="value()"
+      (input)="set($any($event.target).value)"
+      spellcheck="false"
+    ></textarea>
+    @if (!compact() && (col().presets?.length || col().type === 'json')) {
+      <div class="presets">
+        @for (preset of col().presets ?? []; track preset.label) {
+          <button type="button" class="small" (click)="applyPreset(preset.value)">{{ preset.label }}</button>
+        }
+        @if (col().type === 'json' && value().trim()) {
+          <button type="button" class="small" (click)="formatJson()">Format JSON</button>
+        }
+      </div>
+    }
+  }
+  @default {
+    <input
+      [attr.list]="listId()"
+      [attr.inputmode]="col().type === 'integer' ? 'numeric' : null"
+      [class.invalid]="!!error()"
+      [title]="error() ?? lookupHint()"
+      [value]="value()"
+      (input)="set($any($event.target).value)"
+      spellcheck="false"
+    />
+  }
+}
+@if (!compact()) {
+  @if (error()) {
+    <span class="error-text">{{ error() }}</span>
+  } @else if (lookupHint()) {
+    <span class="muted">{{ lookupHint() }}</span>
+  } @else if (col().help) {
+    <span class="muted">{{ col().help }}</span>
+  }
+} @else if (lookupHint()) {
+  <span class="hint">{{ lookupHint() }}</span>
+}

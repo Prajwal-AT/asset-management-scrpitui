@@ -1,0 +1,13 @@
+<div class="toolbar bar">
+  <strong>{{ title() }}</strong>
+  <span class="muted">{{ lineCount() }} lines</span>
+  @if (issueCount()) {
+    <span class="status bad">{{ issueCount() }} problem(s)</span>
+  } @else {
+    <span class="status good">Ready</span>
+  }
+  <span class="spacer"></span>
+  <button type="button" class="small" (click)="copy()">{{ copied() ? 'Copied' : 'Copy' }}</button>
+  <button type="button" class="small primary" (click)="download()">Download .sql</button>
+</div>
+<pre class="sql-block">{{ result().sql }}</pre>

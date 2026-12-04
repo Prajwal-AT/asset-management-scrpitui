@@ -1,0 +1,203 @@
+<div class="layout" [class.no-preview]="!showPreview() || current() === 'review'">
+  <nav class="steps">
+    <div class="progress">
+      <div class="progress-text">
+        <strong>Step {{ currentIndex() + 1 }}</strong>
+        <span class="muted">of {{ visibleSteps().length }}</span>
+        <span class="spacer"></span>
+        <span class="muted">{{ progress() }}%</span>
+      </div>
+      <div class="progress-track"><div class="progress-bar" [style.width.%]="progress()"></div></div>
+    </div>
+
+    @for (step of steps(); track step.key; let i = $index) {
+      @let status = stepStatus(step);
+      <button
+        type="button"
+        class="step"
+        [class.active]="step.key === current()"
+        [class.na]="!step.visible"
+        [class.done]="status === 'done'"
+        [class.error]="status === 'error'"
+        [disabled]="!step.visible"
+        (click)="go(step.key)"
+        [title]="step.visible ? step.title : step.title + ' (not applicable for this integration type)'"
+      >
+        <span class="idx">
+          @if (status === 'done' && step.key !== current()) {
+            &#10003;
+          } @else if (status === 'error') {
+            !
+          } @else {
+            {{ i }}
+          }
+        </span>
+        <span class="name">
+          {{ step.title }}
+          @if (step.optional) {<span class="opt">optional</span>}
+        </span>
+        @if (step.def && step.visible && step.rows) {<span class="count">{{ step.rows }}</span>}
+        @if (step.issues && step.key !== 'review') {<span class="bad">{{ step.issues }}</span>}
+      </button>
+    }
+    <div class="draft">
+      <span class="muted">
+        Draft auto-saved in this browser
+        @if (state.lastSaved(); as saved) {({{ saved.toLocaleTimeString() }})}
+      </span>
+      <div class="toolbar">
+        <button type="button" class="small" (click)="exportDraft()">Save draft</button>
+        <label class="file-btn">
+          Load draft
+          <input type="file" accept=".json,application/json" (change)="importDraft($event)" />
+        </label>
+        <button type="button" class="small danger" (click)="reset()">Reset</button>
+      </div>
+    </div>
+  </nav>
+
+  <section class="content">
+    @if (current() === 'context') {
+      <div class="page-head">
+        <h2>Customer</h2>
+        <p class="muted">These values are written to every table (<code>customerid</code>, <code>tenantid</code>, <code>customername</code>, <code>createdby</code>, <code>updatedby</code>).</p>
+      </div>
+      <div class="panel">
+        <div class="field-grid">
+          @for (field of contextFields; track field.key) {
+            <div class="field">
+              <label>{{ field.label }} <span class="req">*</span></label>
+              <input
+                [value]="state.data().context[field.key]"
+                [class.invalid]="!!contextError(field.key)"
+                (input)="state.setContext(field.key, $any($event.target).value)"
+              />
+              @if (contextError(field.key); as err) {
+                <span class="error-text">{{ err }}</span>
+              } @else {
+                <span class="muted">{{ field.help }}</span>
+              }
+            </div>
+          }
+        </div>
+      </div>
+      <div class="panel check">
+        <div class="toolbar">
+          <button
+            type="button"
+            [disabled]="checking() || (!state.data().context.customerid.trim() && !state.data().context.tenantid.trim())"
+            (click)="checkExisting()"
+          >
+            {{ checking() ? 'Checking...' : 'Check for existing integrations' }}
+          </button>
+          <span class="muted">Optional: needs the API server (<code>npm run server</code>) to look up this customerid / tenantid. Dropdowns never need it.</span>
+        </div>
+        @if (checkError()) {
+          <div class="banner error">{{ checkError() }}</div>
+        }
+        @if (checkResult(); as r) {
+          @if (!r.integrations.length && !r.applications.length) {
+            <div class="banner ok">No existing integration found for this customer.</div>
+          } @else {
+            <div class="banner warn">This customer already has integration rows. Make sure you are not creating duplicates.</div>
+            @if (r.integrations.length) {
+              <div class="table-card">
+                <table class="data-grid">
+                  <thead><tr><th>customerintid</th><th>customerid</th><th>customername</th><th>tenantid</th><th>integrationtype</th><th>applicationid</th><th>customerapplicationsid</th></tr></thead>
+                  <tbody>
+                    @for (it of r.integrations; track it.customerintid) {
+                      <tr><td>{{ it.customerintid }}</td><td>{{ it.customerid }}</td><td>{{ it.customername }}</td><td>{{ it.tenantid }}</td><td>{{ it.integrationtype }}</td><td>{{ it.applicationid }}</td><td>{{ it.customerapplicationsid }}</td></tr>
+                    }
+                  </tbody>
+                </table>
+              </div>
+            }
+            @if (r.applications.length) {
+              <div class="table-card">
+                <table class="data-grid">
+                  <thead><tr><th>customerapplicationsid</th><th>customerid</th><th>customername</th><th>tenantid</th><th>integrationtypeid</th><th>applicationid</th><th>isenabled</th></tr></thead>
+                  <tbody>
+                    @for (app of r.applications; track app.customerapplicationsid) {
+                      <tr><td>{{ app.customerapplicationsid }}</td><td>{{ app.customerid }}</td><td>{{ app.customername }}</td><td>{{ app.tenantid }}</td><td>{{ app.integrationtypeid }}</td><td>{{ app.applicationid }}</td><td>{{ app.isenabled }}</td></tr>
+                    }
+                  </tbody>
+                </table>
+              </div>
+            }
+          }
+        }
+      </div>
+    } @else if (current() === 'review') {
+      <div class="page-head">
+        <h2>Review & Export</h2>
+        <p class="muted">The script checks every target sequence first, then inserts all rows in one atomic block.</p>
+      </div>
+      <div class="stats">
+        <div class="stat"><span class="stat-value">{{ totals().tables }}</span><span class="stat-label">tables</span></div>
+        <div class="stat"><span class="stat-value">{{ totals().rows }}</span><span class="stat-label">rows to insert</span></div>
+        <div class="stat" [class.bad]="totals().issues" [class.good]="!totals().issues">
+          <span class="stat-value">{{ totals().issues }}</span><span class="stat-label">problems</span>
+        </div>
+      </div>
+      @if (groupedIssues().length) {
+        <div class="banner error">The script has {{ generator.result().issues.length }} problem(s). Fix them before running it.</div>
+        @for (group of groupedIssues(); track group.key) {
+          <div class="panel issue-group">
+            <div class="toolbar">
+              <strong>{{ group.title }}</strong>
+              <span class="chip">{{ group.issues.length }} problem(s)</span>
+              <span class="spacer"></span>
+              <button type="button" class="small" (click)="go(group.key)">Go to step</button>
+            </div>
+            <ul>
+              @for (issue of group.issues.slice(0, 10); track $index) {
+                <li><span class="muted">{{ issueLocation(issue) }}</span>{{ issue.message }}</li>
+              }
+            </ul>
+            @if (group.issues.length > 10) {
+              <span class="muted">...and {{ group.issues.length - 10 }} more</span>
+            }
+          </div>
+        }
+      } @else {
+        <div class="banner ok">No problems found. The script is ready to run.</div>
+      }
+      @if (rowSummary().length) {
+        <div class="table-card summary">
+          <table class="data-grid">
+            <thead><tr><th>Step</th><th>Table</th><th>Rows</th></tr></thead>
+            <tbody>
+              @for (s of rowSummary(); track s.table) {
+                <tr><td>{{ s.title }}</td><td><code>{{ s.table }}</code></td><td>{{ s.count }}</td></tr>
+              }
+            </tbody>
+          </table>
+        </div>
+      }
+      <div class="review-preview">
+        <app-script-preview title="Full script" />
+      </div>
+    } @else {
+      @for (def of currentDefs(); track def.key) {
+        <app-table-form [def]="def" />
+      } @empty {
+        <div class="banner warn">The {{ stepTitle(current()) }} step does not apply to this integration type.</div>
+      }
+    }
+
+    <div class="toolbar nav-buttons">
+      <button type="button" (click)="back()" [disabled]="currentIndex() <= 0">&larr; Back</button>
+      <span class="spacer"></span>
+      @if (current() !== 'review') {
+        <button type="button" class="small" (click)="showPreview.set(!showPreview())">{{ showPreview() ? 'Hide' : 'Show' }} live script</button>
+      }
+      <button type="button" class="primary" (click)="next()" [disabled]="currentIndex() >= visibleSteps().length - 1">Next &rarr;</button>
+    </div>
+  </section>
+
+  @if (showPreview() && current() !== 'review') {
+    <aside class="preview">
+      <app-script-preview title="Live script" />
+    </aside>
+  }
+</div>
